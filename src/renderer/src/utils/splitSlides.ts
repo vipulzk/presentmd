@@ -18,11 +18,12 @@ export function splitIntoSlides(content: string): Slide[] {
   // Split on === separator (own line, optional whitespace)
   const sections = body.split(/^===\s*$/m)
 
+  // First filter empties, THEN number — otherwise an empty section
+  // throws every subsequent slide's `index` out of sync with its array position.
   return sections
-    .map((section, index) => {
-      const trimmed = section.trim()
-      if (!trimmed) return null
-
+    .map(s => s.trim())
+    .filter(s => s.length > 0)
+    .map((trimmed, index) => {
       const rawHtml = renderMarkdown(trimmed)
       const notes = extractNotes(rawHtml)
       const html = stripNotes(rawHtml)
@@ -36,7 +37,6 @@ export function splitIntoSlides(content: string): Slide[] {
         title
       }
     })
-    .filter((s): s is Slide => s !== null)
 }
 
 /**

@@ -20,13 +20,6 @@ interface Window {
     storeGet: (key: string) => Promise<unknown>
     storeSet: (key: string, value: unknown) => Promise<void>
     getRecentFiles: () => Promise<string[]>
-    presenterOpen: () => Promise<void>
-    presenterClose: () => Promise<void>
-    presenterSyncSlide: (index: number) => void
-    presenterSyncContent: (data: unknown) => void
     onMenuAction: (cb: (action: string) => void) => () => void
-    onPresenterSlideChanged: (cb: (index: number) => void) => () => void
-    onPresenterContentChanged: (cb: (data: unknown) => void) => () => void
-    onPresenterClosed: (cb: () => void) => () => void
   }
 }

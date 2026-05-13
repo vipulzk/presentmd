@@ -26,13 +26,15 @@ The app will open automatically.
 
 ---
 
-## Build (Windows portable)
+## Build
 
 ```bash
+# Unpacked portable folder — output: dist/win-unpacked/PresentMD.exe
 npm run dist:win
-```
 
-Output will be in `dist/win-unpacked/`. Run `PresentMD.exe` directly — no installer needed.
+# NSIS installer .exe — output: dist/PresentMD-Setup-<version>.exe
+npm run dist:win-installer
+```
 
 ---
 
@@ -202,9 +204,9 @@ src/
 
 | Layer      | Tech                           |
 |------------|--------------------------------|
-| Shell      | Electron 31                    |
+| Shell      | Electron 41                    |
 | Build      | electron-vite + Vite 5         |
-| Frontend   | React 18 + TypeScript          |
+| Frontend   | React 19 + TypeScript          |
 | Editor     | CodeMirror 6                   |
 | Markdown   | markdown-it + highlight.js     |
 | State      | Zustand                        |

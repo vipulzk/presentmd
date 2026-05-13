@@ -7,7 +7,6 @@ import Store from 'electron-store'
 const store = new Store()
 
 let mainWindow: BrowserWindow | null = null
-let presenterWindow: BrowserWindow | null = null
 
 const WELCOME_CONTENT = `---
 title: Welcome to PresentMD
@@ -134,9 +133,6 @@ function createWindow(): void {
 
   mainWindow.on('close', () => {
     store.set('windowBounds', mainWindow!.getBounds())
-    if (presenterWindow && !presenterWindow.isDestroyed()) {
-      presenterWindow.close()
-    }
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -261,7 +257,8 @@ ipcMain.handle('dialog:saveFileAs', async (_event, content: string) => {
     addRecentFile(result.filePath)
     store.set('lastOpenedFile', result.filePath)
     return { path: result.filePath }
-  } catch {
+  } catch (err) {
+    dialog.showErrorBox('Save Failed', `Could not save file:\n${String(err)}`)
     return null
   }
 })
@@ -275,7 +272,8 @@ ipcMain.handle('dialog:exportHtml', async (_event, html: string, title: string) 
   try {
     writeFileSync(result.filePath, html, 'utf-8')
     return true
-  } catch {
+  } catch (err) {
+    dialog.showErrorBox('Export Failed', `Could not write HTML file:\n${String(err)}`)
     return false
   }
 })
@@ -294,60 +292,6 @@ ipcMain.handle('store:set', (_event, key: string, value: unknown) => {
 
 ipcMain.handle('store:getRecentFiles', () => {
   return store.get('recentFiles', []) as string[]
-})
-
-// Presenter window IPC
-ipcMain.handle('presenter:open', async () => {
-  if (presenterWindow && !presenterWindow.isDestroyed()) {
-    presenterWindow.focus()
-    return
-  }
-  presenterWindow = new BrowserWindow({
-    width: 1280,
-    height: 720,
-    show: false,
-    backgroundColor: '#000000',
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-      contextIsolation: true,
-      nodeIntegration: false,
-      webSecurity: !is.dev
-    }
-  })
-  presenterWindow.on('ready-to-show', () => presenterWindow!.show())
-  presenterWindow.on('closed', () => {
-    presenterWindow = null
-    mainWindow?.webContents.send('presenter:closed')
-  })
-
-  const url = is.dev && process.env['ELECTRON_RENDERER_URL']
-    ? `${process.env['ELECTRON_RENDERER_URL']}#presenter`
-    : `file://${join(__dirname, '../renderer/index.html')}#presenter`
-
-  setTimeout(() => {
-    presenterWindow!.loadURL(url)
-  }, 1500)
-})
-
-ipcMain.handle('presenter:close', () => {
-  if (presenterWindow && !presenterWindow.isDestroyed()) {
-    presenterWindow.close()
-  }
-})
-
-// Sync slide index to presenter window
-ipcMain.on('presenter:syncSlide', (_event, slideIndex: number) => {
-  if (presenterWindow && !presenterWindow.isDestroyed()) {
-    presenterWindow.webContents.send('presenter:slideChanged', slideIndex)
-  }
-})
-
-// Sync slides content to presenter window
-ipcMain.on('presenter:syncContent', (_event, data: unknown) => {
-  if (presenterWindow && !presenterWindow.isDestroyed()) {
-    presenterWindow.webContents.send('presenter:contentChanged', data)
-  }
 })
 
 function addRecentFile(filePath: string): void {

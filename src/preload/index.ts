@@ -13,14 +13,6 @@ const api = {
   storeSet: (key: string, value: unknown) => ipcRenderer.invoke('store:set', key, value),
   getRecentFiles: () => ipcRenderer.invoke('store:getRecentFiles'),
 
-  // Presenter
-  presenterOpen: () => ipcRenderer.invoke('presenter:open'),
-  presenterClose: () => ipcRenderer.invoke('presenter:close'),
-  presenterSyncSlide: (slideIndex: number) =>
-    ipcRenderer.send('presenter:syncSlide', slideIndex),
-  presenterSyncContent: (data: unknown) =>
-    ipcRenderer.send('presenter:syncContent', data),
-
   // Listeners
   onMenuAction: (callback: (action: string) => void) => {
     const actions = ['new', 'open', 'save', 'saveAs', 'export', 'present',
@@ -32,20 +24,6 @@ const api = {
       listeners.push(() => ipcRenderer.removeListener(`menu:${action}`, listener))
     })
     return () => listeners.forEach(remove => remove())
-  },
-  onPresenterSlideChanged: (callback: (index: number) => void) => {
-    const listener = (_: unknown, index: number) => callback(index)
-    ipcRenderer.on('presenter:slideChanged', listener)
-    return () => ipcRenderer.removeListener('presenter:slideChanged', listener)
-  },
-  onPresenterContentChanged: (callback: (data: unknown) => void) => {
-    const listener = (_: unknown, data: unknown) => callback(data)
-    ipcRenderer.on('presenter:contentChanged', listener)
-    return () => ipcRenderer.removeListener('presenter:contentChanged', listener)
-  },
-  onPresenterClosed: (callback: () => void) => {
-    ipcRenderer.on('presenter:closed', callback)
-    return () => ipcRenderer.removeListener('presenter:closed', callback)
   }
 }
 

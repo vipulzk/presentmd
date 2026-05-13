@@ -32,13 +32,21 @@ export default function App() {
     }
   }, [file.content])
 
-  // Apply theme from front matter when file loads
+  // Apply theme/mode from front matter whenever the front-matter block changes.
+  // Tracking only file.path missed:
+  //   - the initial welcome doc (path stays null on first load)
+  //   - the user editing front matter live in the editor
+  const lastFrontMatterRef = useRef<string>('')
   useEffect(() => {
     if (!file.content) return
+    const fmMatch = file.content.match(/^---\s*\n[\s\S]*?\n---\s*\n/)
+    const fmBlock = fmMatch ? fmMatch[0] : ''
+    if (fmBlock === lastFrontMatterRef.current) return
+    lastFrontMatterRef.current = fmBlock
     const { frontMatter } = parseFrontMatter(file.content)
     if (frontMatter.theme) setTheme(frontMatter.theme as Theme)
     if (frontMatter.mode) setViewMode(frontMatter.mode as ViewMode)
-  }, [file.path])
+  }, [file.content])
 
   // Load welcome file on startup
   useEffect(() => {
@@ -115,7 +123,13 @@ export default function App() {
         return
       }
       const result = await window.api.saveFile(file.path, file.content)
-      if (result.success) setDirty(false)
+      if (result.success) {
+        setDirty(false)
+      } else {
+        // Keep dirty=true so the user notices the file is unsaved;
+        // the main process already showed a native error dialog with the cause.
+        alert('Save failed. Your changes were NOT written to disk. Try "Save As" to a different location.')
+      }
     } finally {
       isSaving.current = false
     }

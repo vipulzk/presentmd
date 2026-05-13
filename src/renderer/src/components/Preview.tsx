@@ -2,22 +2,34 @@ import { useRef, useEffect } from 'react'
 import DOMPurify from 'dompurify'
 import mermaid from 'mermaid'
 import { renderMarkdown, parseFrontMatter } from '../utils/parseMarkdown'
-import type { Slide, ViewMode } from '../types'
+import { useStore } from '../store/useStore'
+import type { Slide, Theme, ViewMode } from '../types'
 
-// Initialize mermaid once
 mermaid.initialize({
   startOnLoad: false,
-  theme: 'dark',
-  securityLevel: 'loose'
+  theme: 'default',
+  securityLevel: 'strict'
 })
 
-async function renderMermaidInElement(container: HTMLElement) {
+let mermaidCounter = 0
+
+function isDarkTheme(theme: Theme): boolean {
+  return theme === 'github-dark' || theme === 'conference'
+}
+
+async function renderMermaidInElement(container: HTMLElement, theme: Theme) {
+  // Re-initialize each render pass so the theme tracks the app theme.
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: isDarkTheme(theme) ? 'dark' : 'default',
+    securityLevel: 'strict'
+  })
   const diagrams = container.querySelectorAll<HTMLElement>('.mermaid-diagram')
   for (let i = 0; i < diagrams.length; i++) {
     const el = diagrams[i]
     const code = el.textContent || ''
     try {
-      const id = `mermaid-${Date.now()}-${i}`
+      const id = `mermaid-${++mermaidCounter}`
       const { svg } = await mermaid.render(id, code)
       el.innerHTML = svg
       el.style.background = 'transparent'
@@ -43,6 +55,7 @@ export default function Preview({
   currentSlideIndex, onViewModeChange,
   onSlideChange, onNextSlide, onPrevSlide
 }: PreviewProps) {
+  const theme = useStore(state => state.theme)
   const docRef = useRef<HTMLDivElement>(null)
   const slideRef = useRef<HTMLDivElement>(null)
   const slideKey = `${currentSlideIndex}-${slides.length}`
@@ -65,16 +78,16 @@ export default function Preview({
   // Render mermaid diagrams in document view
   useEffect(() => {
     if (docRef.current && viewMode === 'document') {
-      renderMermaidInElement(docRef.current)
+      renderMermaidInElement(docRef.current, theme)
     }
-  }, [docHtml, viewMode])
+  }, [docHtml, viewMode, theme])
 
   // Render mermaid diagrams in slide view
   useEffect(() => {
     if (slideRef.current && viewMode === 'slides') {
-      renderMermaidInElement(slideRef.current)
+      renderMermaidInElement(slideRef.current, theme)
     }
-  }, [currentSlideIndex, viewMode, slides])
+  }, [currentSlideIndex, viewMode, slides, theme])
 
   return (
     <div className="preview-pane">
